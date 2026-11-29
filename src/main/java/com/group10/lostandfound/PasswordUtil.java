@@ -1,8 +1,10 @@
+
 package com.group10.lostandfound;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 
@@ -21,76 +23,88 @@ public final class PasswordUtil {
     }
 
     /**
-     * Hashes a password using a random salt.
+     * Generates a cryptographically secure random salt.
+     *
+     * @return Base64-encoded salt
+     */
+    public static String generateSalt() {
+        byte[] salt = new byte[SALT_LENGTH];
+        new SecureRandom().nextBytes(salt);
+
+        return Base64.getEncoder().encodeToString(salt);
+    }
+
+    /**
+     * Hashes a password using the supplied salt.
      *
      * @param password plain-text password
-     * @return encoded salt and password hash
+     * @param encodedSalt Base64-encoded salt
+     * @return Base64-encoded password hash
      */
-    public static String hashPassword(char[] password) {
+    public static String hashPassword(char[] password, String encodedSalt) {
+
         if (password == null || password.length == 0) {
             throw new IllegalArgumentException("Password cannot be empty.");
         }
 
-        byte[] salt = new byte[SALT_LENGTH];
-        new SecureRandom().nextBytes(salt);
+        byte[] salt = decodeSalt(encodedSalt);
 
         byte[] hash = deriveHash(password, salt);
 
-        return ITERATIONS + ":"
-                + Base64.getEncoder().encodeToString(salt) + ":"
-                + Base64.getEncoder().encodeToString(hash);
+        return Base64.getEncoder().encodeToString(hash);
     }
 
     /**
-     * Checks whether a password matches a stored password hash.
+     * Checks whether a password matches its stored salt and hash.
      *
      * @param password password entered during login
-     * @param storedHash previously generated password hash
+     * @param encodedSalt stored Base64-encoded salt
+     * @param storedHash stored Base64-encoded password hash
      * @return true if the password matches
      */
-    public static boolean verifyPassword(char[] password, String storedHash) {
-        if (password == null || storedHash == null) {
+    public static boolean verifyPassword(
+            char[] password, String encodedSalt, String storedHash) {
+
+        if (password == null || encodedSalt == null || storedHash == null) {
             return false;
         }
 
         try {
-            String[] parts = storedHash.split(":");
+            byte[] salt = decodeSalt(encodedSalt);
+            byte[] expectedHash = Base64.getDecoder().decode(storedHash);
 
-            if (parts.length != 3) {
+            if (expectedHash.length != KEY_LENGTH / 8) {
                 return false;
             }
 
-            int iterations = Integer.parseInt(parts[0]);
+            byte[] actualHash = deriveHash(password, salt);
 
-            if (iterations < 1 || iterations > 1_000_000) {
-                return false;
-            }
-
-            byte[] salt = Base64.getDecoder().decode(parts[1]);
-            byte[] expectedHash = Base64.getDecoder().decode(parts[2]);
-
-            if (salt.length != SALT_LENGTH || expectedHash.length != KEY_LENGTH / 8) {
-                return false;
-            }
-
-            byte[] actualHash = deriveHash(password, salt, iterations);
-
-            return java.security.MessageDigest.isEqual(
-                    expectedHash, actualHash);
+            return MessageDigest.isEqual(expectedHash, actualHash);
 
         } catch (IllegalArgumentException e) {
             return false;
         }
     }
 
-    private static byte[] deriveHash(char[] password, byte[] salt) {
-        return deriveHash(password, salt, ITERATIONS);
+    private static byte[] decodeSalt(String encodedSalt) {
+
+        if (encodedSalt == null) {
+            throw new IllegalArgumentException("Salt cannot be null.");
+        }
+
+        byte[] salt = Base64.getDecoder().decode(encodedSalt);
+
+        if (salt.length != SALT_LENGTH) {
+            throw new IllegalArgumentException("Invalid salt length.");
+        }
+
+        return salt;
     }
 
-    private static byte[] deriveHash(char[] password, byte[] salt,
-                                     int iterations) {
+    private static byte[] deriveHash(char[] password, byte[] salt) {
+
         PBEKeySpec specification =
-                new PBEKeySpec(password, salt, iterations, KEY_LENGTH);
+                new PBEKeySpec(password, salt, ITERATIONS, KEY_LENGTH);
 
         try {
             SecretKeyFactory factory =
@@ -101,6 +115,7 @@ public final class PasswordUtil {
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(
                     "Password hashing is unavailable.", e);
+
         } finally {
             specification.clearPassword();
         }

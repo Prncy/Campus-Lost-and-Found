@@ -1,3 +1,4 @@
+
 package com.group10.lostandfound;
 
 /**
@@ -8,6 +9,7 @@ public class User {
     private final String userId;
     private final String fullName;
     private final String email;
+    private final String salt;
     private final String passwordHash;
     private final UserRole role;
     private boolean approved;
@@ -18,16 +20,19 @@ public class User {
      * @param userId unique user identifier
      * @param fullName user's full name
      * @param email user's email address
-     * @param passwordHash securely hashed password
+     * @param salt randomly generated password salt
+     * @param passwordHash securely derived password hash
      * @param role user's assigned role
      * @param approved whether the account is approved
      */
     User(String userId, String fullName, String email,
-         String passwordHash, UserRole role, boolean approved) {
+         String salt, String passwordHash,
+         UserRole role, boolean approved) {
 
         this.userId = userId;
         this.fullName = fullName;
         this.email = email;
+        this.salt = salt;
         this.passwordHash = passwordHash;
         this.role = role;
         this.approved = approved;
@@ -43,6 +48,10 @@ public class User {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getSalt() {
+        return salt;
     }
 
     public String getPasswordHash() {

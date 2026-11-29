@@ -1,22 +1,42 @@
+
 package com.group10.lostandfound;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Manages user registration, authentication and account authorization.
- *
- * User records are currently stored in memory.
- * CSV persistence will be integrated separately.
+ * User records can be saved through a supplied UserSaver.
  */
 public class AuthenticationService {
 
     private final List<User> users;
+    private final UserSaver userSaver;
     private User currentUser;
 
+    /**
+     * Creates an in-memory authentication service.
+     * This constructor preserves compatibility with existing tests.
+     */
     public AuthenticationService() {
-        this.users = new ArrayList<>();
+        this(new ArrayList<>(), users -> {});
+    }
+
+    /**
+     * Creates an authentication service using an existing user list
+     * and a mechanism for saving user records.
+     *
+     * @param users existing user records
+     * @param userSaver mechanism used to save user records
+     */
+    public AuthenticationService(List<User> users, UserSaver userSaver) {
+        this.users = Objects.requireNonNull(users, "Users cannot be null.");
+        this.userSaver = Objects.requireNonNull(
+                userSaver, "UserSaver cannot be null.");
         this.currentUser = null;
     }
 
@@ -41,18 +61,21 @@ public class AuthenticationService {
                         "An account with this email already exists.");
             }
 
-            String passwordHash = PasswordUtil.hashPassword(password);
+            String salt = PasswordUtil.generateSalt();
+            String passwordHash =
+                    PasswordUtil.hashPassword(password, salt);
 
             User user = new User(
                     generateUserId(),
                     fullName.trim(),
                     normalizeEmail(email),
+                    salt,
                     passwordHash,
                     role,
                     true
             );
 
-            users.add(user);
+            addUserAndSave(user);
             return user;
 
         } finally {
@@ -77,7 +100,9 @@ public class AuthenticationService {
                 if (user.getEmail().equals(normalizedEmail)
                         && user.isApproved()
                         && PasswordUtil.verifyPassword(
-                                password, user.getPasswordHash())) {
+                                password,
+                                user.getSalt(),
+                                user.getPasswordHash())) {
 
                     currentUser = user;
                     return true;
@@ -135,18 +160,21 @@ public class AuthenticationService {
                         "An account with this email already exists.");
             }
 
-            String passwordHash = PasswordUtil.hashPassword(password);
+            String salt = PasswordUtil.generateSalt();
+            String passwordHash =
+                    PasswordUtil.hashPassword(password, salt);
 
             User admin = new User(
                     generateUserId(),
                     fullName.trim(),
                     normalizeEmail(email),
+                    salt,
                     passwordHash,
                     UserRole.COORDINATOR_ADMIN,
                     true
             );
 
-            users.add(admin);
+            addUserAndSave(admin);
             return admin;
 
         } finally {
@@ -172,18 +200,21 @@ public class AuthenticationService {
                         "An account with this email already exists.");
             }
 
-            String passwordHash = PasswordUtil.hashPassword(password);
+            String salt = PasswordUtil.generateSalt();
+            String passwordHash =
+                    PasswordUtil.hashPassword(password, salt);
 
             User admin = new User(
                     generateUserId(),
                     fullName.trim(),
                     normalizeEmail(email),
+                    salt,
                     passwordHash,
                     UserRole.COORDINATOR_ADMIN,
                     false
             );
 
-            users.add(admin);
+            addUserAndSave(admin);
             return admin;
 
         } finally {
@@ -211,6 +242,14 @@ public class AuthenticationService {
                 }
 
                 user.setApproved(true);
+
+                try {
+                    saveUsers();
+                } catch (RuntimeException e) {
+                    user.setApproved(false);
+                    throw e;
+                }
+
                 return;
             }
         }
@@ -227,7 +266,36 @@ public class AuthenticationService {
     }
 
     /**
-     * Checks whether an approved Coordinator/Admin already exists.
+     * Adds a user and saves the updated records.
+     * If saving fails, the new user is removed.
+     */
+    private void addUserAndSave(User user) {
+
+        users.add(user);
+
+        try {
+            saveUsers();
+        } catch (RuntimeException e) {
+            users.remove(user);
+            throw e;
+        }
+    }
+
+    /**
+     * Saves a defensive copy of the user records.
+     */
+    private void saveUsers() {
+
+        try {
+            userSaver.save(new ArrayList<>(users));
+        } catch (IOException e) {
+            throw new UncheckedIOException(
+                    "Could not save user records.", e);
+        }
+    }
+
+    /**
+     * Checks whether a Coordinator/Admin account already exists.
      */
     private boolean hasCoordinatorAdmin() {
 
