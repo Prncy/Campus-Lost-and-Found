@@ -4,17 +4,21 @@ import java.util.ArrayList;
 import java.util.Scanner;
 
 /**
- * Manages report creation, storage, searching, and display.
- * Reports are currently kept in memory. CSV persistence will be added later.
+ * Manages report creation and the shared report collection.
+ * Searching and viewing are delegated to ReportSearchView.
  */
 public class LostAndFoundSystem {
 
     private final Scanner input;
     private final ArrayList<Report> reports;
+    private final ReportSearchView reportSearchView;
 
     public LostAndFoundSystem(Scanner input) {
         this.input = input;
         this.reports = new ArrayList<>();
+
+        // Both classes use the same report collection and scanner.
+        this.reportSearchView = new ReportSearchView(reports, input);
     }
 
     public void reportLostItem() {
@@ -25,7 +29,7 @@ public class LostAndFoundSystem {
         createReport(Report.FOUND);
     }
 
-    /** Collects the shared report details and stores one Report object. */
+    /** Collects report details and stores one Report object. */
     private void createReport(String reportType) {
         System.out.println();
         System.out.println("===== REPORT " + reportType + " ITEM =====");
@@ -46,8 +50,11 @@ public class LostAndFoundSystem {
 
         String description = readRequired("Description: ");
 
-        Report report = new Report(itemName, category, colour, location,
-                date, description, reportType);
+        Report report = new Report(
+                itemName, category, colour, location,
+                date, description, reportType
+        );
+
         reports.add(report);
 
         System.out.println();
@@ -55,76 +62,32 @@ public class LostAndFoundSystem {
         report.displayReport();
     }
 
-    /** Reads a non-empty value so incomplete reports are not stored. */
+    /** Reads a non-empty value. */
     private String readRequired(String prompt) {
         String value;
+
         do {
             System.out.print(prompt);
             value = input.nextLine().trim();
+
             if (value.isEmpty()) {
-                System.out.println("This field cannot be empty. Please try again.");
+                System.out.println(
+                        "This field cannot be empty. Please try again."
+                );
             }
         } while (value.isEmpty());
+
         return value;
     }
 
-    /** Performs case-insensitive keyword search across all report fields. */
+    /** Delegates searching to ReportSearchView. */
     public void searchReports() {
-        System.out.println();
-        System.out.println("===== SEARCH REPORTS =====");
-        System.out.print("Enter a keyword: ");
-        String keyword = input.nextLine().trim();
-
-        if (keyword.isEmpty()) {
-            System.out.println("Please enter a search keyword.");
-            return;
-        }
-
-        int matchCount = 0;
-        for (Report report : reports) {
-            if (report.matchesKeyword(keyword)) {
-                report.displayReport();
-                matchCount++;
-            }
-        }
-
-        if (matchCount == 0) {
-            System.out.println("No matching reports found.");
-        } else {
-            System.out.println("Matching reports found: " + matchCount);
-        }
+        reportSearchView.searchReports();
     }
 
-    /** Displays all reports and a summary of lost and found records. */
+    /** Delegates viewing to ReportSearchView. */
     public void viewReports() {
-        System.out.println();
-        System.out.println("===== ALL RECORDED REPORTS =====");
-
-        if (reports.isEmpty()) {
-            System.out.println("No reports available.");
-            return;
-        }
-
-        int lostCount = 0;
-        int foundCount = 0;
-
-        for (int i = 0; i < reports.size(); i++) {
-            System.out.println();
-            System.out.println("Report " + (i + 1));
-            reports.get(i).displayReport();
-
-            if (Report.LOST.equals(reports.get(i).getReportType())) {
-                lostCount++;
-            } else {
-                foundCount++;
-            }
-        }
-
-        System.out.println();
-        System.out.println("===== REPORT SUMMARY =====");
-        System.out.println("Total reports: " + reports.size());
-        System.out.println("Lost reports: " + lostCount);
-        System.out.println("Found reports: " + foundCount);
+        reportSearchView.viewReports();
     }
 
     public int getReportCount() {
