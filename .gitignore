@@ -1,0 +1,12 @@
+# Compiled Java files
+out/
+*.class
+
+# Local application data (contains account information)
+users.csv
+reports.csv
+*.tmp
+
+# IDE files
+.vscode/
+.idea/
