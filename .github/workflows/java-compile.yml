@@ -1,4 +1,4 @@
-name: Java compile check
+name: Java compile and smoke tests
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
       - main
 
 jobs:
-  compile:
+  compile-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -20,5 +20,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Compile application
-        run: javac -d out src/main/java/com/group10/lostandfound/*.java
+      - name: Compile application and smoke tests
+        run: javac -d out src/main/java/com/group10/lostandfound/*.java src/test/java/com/group10/lostandfound/*.java
+      - name: Run smoke tests
+        run: java -ea -cp out com.group10.lostandfound.ApplicationSmokeTest
