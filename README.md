@@ -1,90 +1,74 @@
-# Campus-Lost-and-Found
+# Campus Lost and Found Coordinator
 
-Project Overview
+**Course:** CS350 – Object-Oriented Programming in Java  
+**Group:** 10
 
-The Campus Lost and Found Coordinator is a Java-based application designed to help students and other campus users report, search for, and manage lost and found items.
+## Project overview
 
-The system will provide a centralized way of recording information about lost and found belongings. Users will be able to provide details such as the item name, category, colour, location, date, and description. The system will use these details to help identify possible matches between lost and found reports.
+The Campus Lost and Found Coordinator is a Java Swing application that helps members of the campus community record, search and manage lost and found belongings.
 
-The project will be developed progressively throughout the semester. As the team learns more Java concepts and makes further design decisions, additional features and components will be added to the project.
+## Features
 
-How the System Is Intended to Work
+- Student and campus staff registration and sign-in.
+- First-run setup for the initial Coordinator/Admin account.
+- Requests for additional Coordinator/Admin accounts, approved by an existing approved administrator.
+- Passwords stored as salted PBKDF2 hashes rather than plain text.
+- Record lost and found item reports.
+- Search reports using case-insensitive keyword matching.
+- View report details and report summaries.
+- Track report ownership and status.
+- Save and reload user accounts and reports using CSV files.
+- Validate required fields and show user-friendly error messages.
 
-The basic process will be:
+## Administrator setup
 
-1. A user reports an item as lost or found.
-2. The system records the information provided about the item.
-3. Users can view and search through available lost and found reports.
-4. The system compares relevant item information to identify possible matches.
-5. Possible matches can be reviewed by the appropriate user or coordinator.
-6. The status of a report can be updated as the item progresses through the recovery process.
+On the first launch, select **Set up initial administrator** and create the first Coordinator/Admin account. This account is automatically approved.
 
-The exact implementation of these features will be developed and refined as the project progresses.
+After that, new Coordinator/Admin registrations remain pending until an existing approved administrator approves them. Pending administrators cannot sign in. Student and Campus Staff accounts are approved automatically.
 
-Technology
+## Project structure
 
-The project will be developed using Java.
+```text
+src/main/java/com/group10/lostandfound/
+├── Main.java
+├── AuthenticationService.java
+├── CsvStorage.java
+├── LostAndFoundSystem.java
+├── Report.java
+├── Student.java
+├── User.java
+└── UserSaver.java
+```
 
-Java will be used to implement the application's functionality, including user management, item reporting, searching, matching, and other features that are added during development.
+- **Main:** starts the Swing interface and connects the application services.
+- **AuthenticationService:** handles registration, login, logout and administrator approvals.
+- **CsvStorage:** loads and saves user accounts and reports.
+- **LostAndFoundSystem:** handles report creation, searching, viewing and status updates.
+- **Report:** represents a lost or found report, including its owner and status.
+- **User:** represents a system account and stores the password hash and role.
+- **UserSaver:** keeps authentication logic independent of the CSV implementation.
+- **Student:** retains the student information model from the original application.
 
-Data storage and persistence will be introduced later in the project. The team currently plans to consider CSV files for storing application data as the project develops.
+## Compile and run
 
-Current Project Structure
+Install a JDK, open a terminal in the repository root, then run:
 
-At the current stage, the project has a simple structure:
+```bash
+javac -d out src/main/java/com/group10/lostandfound/*.java
+java -cp out com.group10.lostandfound.Main
+```
 
-Campus-Lost-and-Found/
-│
-├── minutes/
-│   └── (weekly team meeting minutes)
-│
-├── src/
-│   └── Main.java
-│
-└── README.md
+The application creates `users.csv` and `reports.csv` in the working directory when they do not already exist. Keep these files in the same directory when reopening the application to retain saved data.
 
-"minutes/"
+## Notes
 
-This folder contains the team's weekly project meeting minutes and other relevant meeting records.
+- This is a coursework project demonstrating Java fundamentals, object-oriented programming, Swing GUI development, exception handling and file handling.
+- Report matching uses straightforward keyword search; fuzzy matching is not implemented.
+- CSV files are intended for the local coursework demonstration and are not a production database.
 
-"src/"
+## Team
 
-The "src" folder contains the Java source code for the project.
-
-At the current stage, it contains the main Java file:
-
-src/
-└── Main.java
-
-As development progresses, additional Java classes and files will be added to this folder when required.
-
-"README.md"
-
-This file provides an overview of the project, its current structure, intended functionality, and development direction.
-
-Development Approach
-
-The project will be developed incrementally.
-
-The team will begin with a simple Java project structure and gradually introduce additional functionality as the project develops. The structure of the source code will be expanded when new Java concepts, features, and design requirements are introduced.
-
-Future updates may include:
-
-- Additional Java classes
-- Object-oriented programming components
-- User management
-- Lost and found item management
-- Searching and matching functionality
-- Item status management
-- CSV-based data persistence
-- Testing components
-- Additional project documentation
-
-The README will be updated regularly to reflect significant changes to the project.
-
-Team Members
-
-1. MAKETO MAKETO - GitHub Lead
-2. Kambani J.T Mbewe - Testing Lead 
-3. VINESS BUPE - Documentation lead 
-4. Prince Banda - Chief Developer 
+1. MAKETO MAKETO – GitHub Lead
+2. Kambani J.T Mbewe – Testing Lead
+3. VINESS BUPE – Documentation Lead
+4. Prince Banda – Chief Developer

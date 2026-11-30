@@ -1,189 +1,131 @@
+package com.group10.lostandfound;
+
+import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Scanner;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
 
 /**
- * Coordinates lost and found reports for the Campus Lost and Found application.
- * Reports are kept in memory using ArrayLists for this development stage.
+ * Application logic for creating, searching, viewing and updating lost/found
+ * reports. The Swing interface calls these methods; it does not own the data.
  */
 public class LostAndFoundSystem {
+    private final CsvStorage storage;
+    private final List<Report> reports;
 
-    private final Scanner input;
-    private final ArrayList<String> foundItems;
-    private final ArrayList<String> lostItems;
-
-    public LostAndFoundSystem(Scanner input) {
-        this.input = input;
-        this.foundItems = new ArrayList<>();
-        this.lostItems = new ArrayList<>();
+    public LostAndFoundSystem(CsvStorage storage) throws IOException {
+        if (storage == null) {
+            throw new IllegalArgumentException("CSV storage is required.");
+        }
+        this.storage = storage;
+        this.reports = new ArrayList<>(storage.loadReports());
     }
 
-    // 1. Report a lost item
-    public void reportLostItem() {
-        System.out.println("\n----- REPORT LOST ITEM -----");
-
-        System.out.print("What is the name of the item? ");
-        String itemName = input.nextLine();
-
-        System.out.print("What category does the item belong to? ");
-        String category = input.nextLine();
-
-        System.out.print("What colour is the item? ");
-        String colour = input.nextLine();
-
-        System.out.print("Where did you lose the item? ");
-        String location = input.nextLine();
-
-        System.out.print("What date did you lose the item? ");
-        String dateLost = input.nextLine();
-
-        System.out.print("Please describe the item: ");
-        String description = input.nextLine();
-
-        String lostItem = "Item: " + itemName
-                + " | Category: " + category
-                + " | Colour: " + colour
-                + " | Location: " + location
-                + " | Date Lost: " + dateLost
-                + " | Description: " + description;
-
-        lostItems.add(lostItem);
-
-        System.out.println("\n----- LOST ITEM REPORT -----");
-        System.out.println("Lost item report recorded successfully.");
-        System.out.println("Item: " + itemName);
-        System.out.println("Category: " + category);
-        System.out.println("Colour: " + colour);
-        System.out.println("Location: " + location);
-        System.out.println("Date Lost: " + dateLost);
-        System.out.println("Description: " + description);
-        System.out.println("\nReturning to main menu...");
+    public Report reportLostItem(User owner, String itemName, String category,
+                                 String colour, String location, String date,
+                                 String description) throws IOException {
+        return createReport(owner, itemName, category, colour, location, date,
+                description, Report.LOST);
     }
 
-    // 2. Report a found item
-    public void reportFoundItem() {
-        System.out.println("\n----- REPORT FOUND ITEM -----");
-
-        System.out.print("What is the name of the item? ");
-        String itemName = input.nextLine();
-
-        System.out.print("What category does the item belong to? ");
-        String category = input.nextLine();
-
-        System.out.print("What colour is the item? ");
-        String colour = input.nextLine();
-
-        System.out.print("Where did you find the item? ");
-        String location = input.nextLine();
-
-        System.out.print("What date did you find the item? ");
-        String dateFound = input.nextLine();
-
-        System.out.print("Please describe the item: ");
-        String description = input.nextLine();
-
-        String foundItem = "Item: " + itemName
-                + " | Category: " + category
-                + " | Colour: " + colour
-                + " | Location: " + location
-                + " | Date Found: " + dateFound
-                + " | Description: " + description;
-
-        foundItems.add(foundItem);
-
-        System.out.println("\n----- FOUND ITEM REPORT -----");
-        System.out.println("Found item report recorded successfully.");
-        System.out.println("Item: " + itemName);
-        System.out.println("Category: " + category);
-        System.out.println("Colour: " + colour);
-        System.out.println("Location: " + location);
-        System.out.println("Date Found: " + dateFound);
-        System.out.println("Description: " + description);
-        System.out.println("\nReturning to main menu...");
+    public Report reportFoundItem(User owner, String itemName, String category,
+                                  String colour, String location, String date,
+                                  String description) throws IOException {
+        return createReport(owner, itemName, category, colour, location, date,
+                description, Report.FOUND);
     }
 
-    // 3. Search lost or found reports
-    public void searchReports() {
-        System.out.println("\n----- SEARCH REPORTS -----");
-        System.out.println("1. Search Lost Items");
-        System.out.println("2. Search Found Items");
-        System.out.print("=> ");
-
-        String choiceInput = input.nextLine();
-        int listChoice;
-
+    private Report createReport(User owner, String itemName, String category,
+                                String colour, String location, String date,
+                                String description, String type) throws IOException {
+        if (owner == null) {
+            throw new SecurityException("You must be logged in to submit a report.");
+        }
+        Report report = new Report(UUID.randomUUID().toString(), owner.getUserId(),
+                itemName, category, colour, location, date, description, type,
+                Report.Status.OPEN);
+        reports.add(report);
         try {
-            listChoice = Integer.parseInt(choiceInput);
-        } catch (NumberFormatException e) {
-            System.out.println("Invalid choice. Returning to main menu...");
-            return;
+            storage.saveReports(reports);
+        } catch (IOException ex) {
+            reports.remove(report);
+            throw ex;
         }
+        return report;
+    }
 
-        ArrayList<String> targetList;
-        if (listChoice == 1) {
-            targetList = lostItems;
-        } else if (listChoice == 2) {
-            targetList = foundItems;
-        } else {
-            System.out.println("Invalid choice. Returning to main menu...");
-            return;
+    public List<Report> getReports() {
+        return Collections.unmodifiableList(new ArrayList<>(reports));
+    }
+
+    public List<Report> searchReports(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return Collections.emptyList();
         }
-
-        System.out.print("Enter a keyword to search for (name, category, colour, location, date, or description): ");
-        String keyword = input.nextLine().toLowerCase();
-
-        ArrayList<String> results = new ArrayList<>();
-        for (String report : targetList) {
-            if (report.toLowerCase().contains(keyword)) {
-                results.add(report);
+        List<Report> matches = new ArrayList<>();
+        for (Report report : reports) {
+            if (report.matchesKeyword(keyword)) {
+                matches.add(report);
             }
         }
-
-        if (results.isEmpty()) {
-            System.out.println("\nNo matching reports found.");
-        } else {
-            System.out.println("\n" + results.size() + " matching report(s) found:");
-            printReportList(results);
-        }
-
-        System.out.println("\nReturning to main menu...");
+        return Collections.unmodifiableList(matches);
     }
 
-    // 4. View lost or found reports
-    public void viewReports() {
-        System.out.println("\n----- VIEW REPORTS -----");
-        System.out.println("1. View Lost Items");
-        System.out.println("2. View Found Items");
-        System.out.print("=> ");
-
-        String choiceInput = input.nextLine();
-        int listChoice;
-
+    /** Only an approved Coordinator/Admin may change a report's status. */
+    public void updateReportStatus(String reportId, Report.Status status,
+                                   User actingUser,
+                                   AuthenticationService authentication) throws IOException {
+        if (authentication == null || !authentication.isApprovedAdmin(actingUser)) {
+            throw new SecurityException("Only an approved Coordinator/Admin can update report status.");
+        }
+        Report target = findReport(reportId);
+        if (target == null) {
+            throw new IllegalArgumentException("Report not found.");
+        }
+        Report.Status previous = target.getStatus();
+        target.setStatus(status);
         try {
-            listChoice = Integer.parseInt(choiceInput);
-        } catch (NumberFormatException e) {
-            System.out.println("Invalid choice. Returning to main menu...");
-            return;
-        }
-
-        if (listChoice == 1) {
-            printReportList(lostItems);
-        } else if (listChoice == 2) {
-            printReportList(foundItems);
-        } else {
-            System.out.println("Invalid choice. Returning to main menu...");
+            storage.saveReports(reports);
+        } catch (IOException ex) {
+            target.setStatus(previous);
+            throw ex;
         }
     }
 
-    // Shared helper for displaying either type of report
-    private void printReportList(ArrayList<String> reports) {
-        if (reports.isEmpty()) {
-            System.out.println("No reports to display.");
-            return;
+    public Report findReport(String reportId) {
+        if (reportId == null) {
+            return null;
         }
+        for (Report report : reports) {
+            if (report.getReportId().equals(reportId)) {
+                return report;
+            }
+        }
+        return null;
+    }
 
-        for (int i = 0; i < reports.size(); i++) {
-            System.out.println("\nReport " + (i + 1) + ":");
-            System.out.println(reports.get(i));
+    public int getReportCount() {
+        return reports.size();
+    }
+
+    public int getLostReportCount() {
+        int count = 0;
+        for (Report report : reports) {
+            if (Report.LOST.equals(report.getReportType())) {
+                count++;
+            }
         }
+        return count;
+    }
+
+    public int getFoundReportCount() {
+        int count = 0;
+        for (Report report : reports) {
+            if (Report.FOUND.equals(report.getReportType())) {
+                count++;
+            }
+        }
+        return count;
     }
 }
