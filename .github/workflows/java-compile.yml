@@ -1,0 +1,24 @@
+name: Java compile check
+
+on:
+  push:
+    branches:
+      - main
+      - integration/auth-csv-swing
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile application
+        run: javac -d out src/main/java/com/group10/lostandfound/*.java
