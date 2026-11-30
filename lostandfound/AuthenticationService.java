@@ -52,8 +52,8 @@ public class AuthenticationService {
 
     /** Creates the first approved administrator, and only when no admin exists. */
     public User createInitialCoordinator(String fullName, String email, String password) throws IOException {
-        if (hasAnyCoordinator()) {
-            throw new IllegalStateException("A Coordinator/Admin account already exists.");
+        if (hasApprovedCoordinator()) {
+            throw new IllegalStateException("An approved Coordinator/Admin account already exists.");
         }
         if (findByEmail(email) != null) {
             throw new IllegalArgumentException("That email is already registered.");
