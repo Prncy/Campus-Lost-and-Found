@@ -124,6 +124,7 @@ public class Main {
             JButton refresh = new JButton("View / refresh reports");
             JButton search = new JButton("Search");
             JButton approvals = new JButton("Admin requests");
+            JButton updateStatus = new JButton("Update report status");
             JButton logout = new JButton("Sign out");
 
             lost.addActionListener(e -> showReportForm(true));
@@ -134,6 +135,7 @@ public class Main {
                 if (keyword != null) refreshReports(reportArea, keyword);
             });
             approvals.addActionListener(e -> showPendingApprovals());
+            updateStatus.addActionListener(e -> showUpdateReportStatus());
             logout.addActionListener(e -> {
                 authentication.logout();
                 currentUser = null;
@@ -146,6 +148,7 @@ public class Main {
             if (currentUser != null
                     && authentication.isApprovedAdmin(currentUser)) {
                 actions.add(approvals);
+                actions.add(updateStatus);
             }
             actions.add(logout);
             panel.add(actions, BorderLayout.SOUTH);
@@ -302,6 +305,53 @@ public class Main {
                             description.getText());
                 }
                 message("Your report has been saved.");
+                refreshReportsFromDashboard();
+            } catch (Exception ex) {
+                message(ex.getMessage());
+            }
+        }
+
+
+        private void showUpdateReportStatus() {
+            List<Report> reports = system.getReports();
+            if (reports.isEmpty()) {
+                message("There are no reports to update.");
+                return;
+            }
+            JComboBox<Report> reportChoices = new JComboBox<>();
+            for (Report report : reports) {
+                reportChoices.addItem(report);
+            }
+            reportChoices.setRenderer(new DefaultListCellRenderer() {
+                @Override
+                public Component getListCellRendererComponent(JList<?> list, Object value,
+                        int index, boolean selected, boolean focus) {
+                    super.getListCellRendererComponent(list, value, index, selected, focus);
+                    if (value instanceof Report) {
+                        Report report = (Report) value;
+                        setText(report.getReportType() + " - " + report.getItemName()
+                                + " (" + report.getStatus() + ")");
+                    }
+                    return this;
+                }
+            });
+            JComboBox<Report.Status> statusChoices =
+                    new JComboBox<>(Report.Status.values());
+            JPanel form = new JPanel(new GridLayout(0, 1, 5, 5));
+            form.add(new JLabel("Select report"));
+            form.add(reportChoices);
+            form.add(new JLabel("New status"));
+            form.add(statusChoices);
+            int result = JOptionPane.showConfirmDialog(this, form,
+                    "Update report status", JOptionPane.OK_CANCEL_OPTION);
+            if (result != JOptionPane.OK_OPTION) return;
+            Report selected = (Report) reportChoices.getSelectedItem();
+            Report.Status status = (Report.Status) statusChoices.getSelectedItem();
+            if (selected == null || status == null) return;
+            try {
+                system.updateReportStatus(selected.getReportId(), status,
+                        currentUser, authentication);
+                message("Report status updated.");
                 refreshReportsFromDashboard();
             } catch (Exception ex) {
                 message(ex.getMessage());
