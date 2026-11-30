@@ -9,16 +9,11 @@ public class Main {
 
     private static final Scanner input = new Scanner(System.in);
 
-<<<<<<< HEAD
     public  static void main(String[] args){
+        LostAndFoundSystem system=new LostAndFoundSystem(input);
     
     //declarations
     int choice;
-=======
-    public static void main(String[] args) {
-        LostAndFoundSystem system = new LostAndFoundSystem(input);
-        int choice;
->>>>>>> 5529f0edc0db1ac0d6d2e3667339cb4c5c1184ec
 
         do {
             displayMenu();
