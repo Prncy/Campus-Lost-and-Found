@@ -1,0 +1,26 @@
+name: Java compile and smoke tests
+
+on:
+  push:
+    branches:
+      - main
+      - integration/auth-csv-swing
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile application and smoke tests
+        run: javac -d out src/main/java/com/group10/lostandfound/*.java src/test/java/com/group10/lostandfound/*.java
+      - name: Run smoke tests
+        run: java -ea -cp out com.group10.lostandfound.ApplicationSmokeTest
